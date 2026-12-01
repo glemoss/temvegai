@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { buildApp } from './app.js';
 import type { serverEnvSchema } from './config/env.js';
 import { createDatabase, isDatabaseReachable } from './database/connection.js';
+import { KnexRestaurantChangeRepository } from './repositories/knex/knex-restaurant-change.repository.js';
 import { KnexRestaurantRepository } from './repositories/knex/knex-restaurant.repository.js';
 import { KnexSuggestionRepository } from './repositories/knex/knex-suggestion.repository.js';
 import { KnexUserRepository } from './repositories/knex/knex-user.repository.js';
@@ -30,6 +31,7 @@ export function composeApp(
     {
       checkDatabase: () => isDatabaseReachable(db),
       restaurantRepository: new KnexRestaurantRepository(db),
+      restaurantChangeRepository: new KnexRestaurantChangeRepository(db),
       suggestionRepository: new KnexSuggestionRepository(db),
       userRepository: new KnexUserRepository(db),
       passwordHasher: new Argon2PasswordHasher(),

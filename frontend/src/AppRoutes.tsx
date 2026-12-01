@@ -4,6 +4,7 @@ import { AdminLogin } from './admin/AdminLogin';
 import { EditRestaurant } from './admin/EditRestaurant';
 import { NewRestaurant } from './admin/NewRestaurant';
 import { RequireAdmin } from './admin/RequireAdmin';
+import { ChangesPage } from './admin/ChangesPage';
 import { RestaurantsPage } from './admin/RestaurantsPage';
 import { ReviewSuggestion } from './admin/ReviewSuggestion';
 import { SuggestionsPage } from './admin/SuggestionsPage';
@@ -28,6 +29,7 @@ export function AppRoutes() {
           <Route index element={null} />
           <Route path=":id/review" element={<ReviewSuggestion />} />
         </Route>
+        <Route path="changes" element={<ChangesPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

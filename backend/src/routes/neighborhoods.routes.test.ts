@@ -3,6 +3,7 @@ import { buildApp } from '../app.js';
 import type { Restaurant } from '../entities/restaurant.js';
 import { InMemoryRestaurantRepository } from '../repositories/in-memory/in-memory-restaurant.repository.js';
 import { InMemorySuggestionRepository } from '../repositories/in-memory/in-memory-suggestion.repository.js';
+import { InMemoryRestaurantChangeRepository } from '../repositories/in-memory/in-memory-restaurant-change.repository.js';
 import { InMemoryUserRepository } from '../repositories/in-memory/in-memory-user.repository.js';
 import { InMemoryRestaurantDraftGenerator } from '../services/in-memory-restaurant-draft-generator.js';
 
@@ -27,6 +28,7 @@ function makeApp(restaurants: Restaurant[]) {
   return buildApp({
     checkDatabase: async () => true,
     restaurantRepository: new InMemoryRestaurantRepository(restaurants),
+    restaurantChangeRepository: new InMemoryRestaurantChangeRepository(),
     suggestionRepository: new InMemorySuggestionRepository(),
     userRepository: new InMemoryUserRepository(),
     passwordHasher: {

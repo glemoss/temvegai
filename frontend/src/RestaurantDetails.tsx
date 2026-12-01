@@ -8,6 +8,7 @@ import { LeafIcon } from './leaf';
 import { OpeningHours } from './OpeningHours';
 import { displayPhone } from './phone';
 import { TYPE_LABELS } from './restaurantTypeLabels';
+import { SuggestChange } from './SuggestChange';
 
 // The labels of the fields, and the values below them.
 const TERM =
@@ -49,10 +50,14 @@ export function RestaurantDetails({
     };
   }, []);
 
-  // Esc closes the panel wherever the focus is, including on the map.
+  // Esc closes the panel wherever the focus is, including on the map. Inside
+  // a dialog opened from the panel, Esc closes only the dialog.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      const inDialog =
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"]') !== null;
+      if (event.key === 'Escape' && !inDialog) {
         onClose();
       }
     }
@@ -153,16 +158,19 @@ export function RestaurantDetails({
       {/* On phones, the link opens the Google Maps app when it is installed.
           Searching by name and address shows the restaurant as the
           destination, instead of an unnamed pin at the coordinates. */}
-      <Button asChild className="mt-1">
-        <a
-          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${restaurant.name}, ${restaurant.address}, Florianópolis`)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Navigation aria-hidden="true" />
-          Como chegar
-        </a>
-      </Button>
+      <div className="mt-1 flex items-center justify-between gap-3">
+        <Button asChild>
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${restaurant.name}, ${restaurant.address}, Florianópolis`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Navigation aria-hidden="true" />
+            Como chegar
+          </a>
+        </Button>
+        <SuggestChange restaurant={restaurant} />
+      </div>
     </aside>
   );
 }

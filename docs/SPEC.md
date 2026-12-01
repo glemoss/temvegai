@@ -24,6 +24,7 @@ O site é uma PWA: pode ser instalado no celular e faz o papel de aplicativo mob
 - Contas de admin criadas por um comando no terminal do servidor; não existe cadastro público.
 - Endpoints de escrita (criar, editar, remover) na API, exigindo admin logado.
 - Sugestão de restaurante pelo visitante, sem conta: um texto livre (nome ou link, até 300 caracteres), enviado pelo botão "Sugerir", ao lado do botão de filtros.
+- Sugestão de alteração de um restaurante pelo visitante, sem conta: um texto livre (até 300 caracteres), enviado pelo botão "Sugerir alteração" no painel de detalhes. Ela vai para o módulo "Alterações" do painel, onde o admin edita o restaurante à mão e marca a alteração como aplicada, ou recusa. A alteração nunca muda o restaurante sozinha.
 - Rascunho da sugestão gerado por IA: depois de receber a sugestão, a API pesquisa o restaurante com o Gemini e a busca do Google e preenche um rascunho do formulário. A coordenada não vem da IA; o admin localiza pelo endereço, como no cadastro.
 - Painel admin em `/admin`, dentro do mesmo frontend:
   - tela de login com e-mail e senha;
@@ -58,7 +59,7 @@ Não implementar, nem deixar "preparado":
 | Validação | Zod |
 | Hash de senha | argon2 |
 | Sessão | JWT em cookie `httpOnly` (`@fastify/jwt` + `@fastify/cookie`) |
-| Limite de tentativas | `@fastify/rate-limit`, só no login e no envio de sugestões |
+| Limite de tentativas | `@fastify/rate-limit`, só no login e no envio de sugestões e de alterações |
 | Testes | Vitest |
 | Frontend | React + Vite |
 | Interface do frontend | shadcn/ui (componentes copiados para `src/components/ui`) sobre Tailwind CSS (`tailwindcss` + `@tailwindcss/vite`), com `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css` e `sonner` (avisos) |
@@ -116,6 +117,18 @@ Tabela `suggestions`:
 | created_at / updated_at | timestamptz | |
 
 A tabela também é a fila: uma sugestão nova entra como `pending`, passa a `processing` enquanto a IA trabalha e termina em `ready` (com rascunho) ou `failed` (com o erro). O admin leva uma `ready` a `approved` e recusa (`rejected`) uma `pending`, `ready` ou `failed`; uma `failed` volta a `pending` quando ele pede para processar de novo, e uma `processing` sem atualização há mais de 10 minutos também, porque ficou presa quando a função caiu no meio. São até 20 processamentos por dia, contados por `processing_started_at` desde a meia-noite de Florianópolis; os que passam disso terminam em `failed`. No rascunho, só o nome é obrigatório: um campo que a IA não acha, ou que não passa nas regras do formulário, fica nulo. A IA também diz a cidade do restaurante, que não fica no rascunho: um restaurante fora de Florianópolis termina em `failed`, com a cidade no erro; uma cidade não encontrada passa, para o admin julgar pelo endereço. Um rascunho com o mesmo Instagram, site ou telefone de um restaurante cadastrado, ou com o mesmo nome no mesmo bairro (sem contar maiúsculas e acentos), também termina em `failed`, com o nome do restaurante que já está no mapa.
+
+Tabela `restaurant_changes` (sugestões de alteração de um restaurante):
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id | uuid | chave primária |
+| restaurant_id | uuid | obrigatório; o restaurante alterado. Apagar o restaurante apaga as alterações dele |
+| text | text | obrigatório, até 300 caracteres; o que o visitante enviou |
+| status | text | `pending`, `applied` ou `rejected`; só uma `pending` pode ser decidida |
+| created_at / updated_at | timestamptz | |
+
+São até 3 envios por hora por IP, com contador separado das sugestões de restaurante novo.
 
 Tabela `users` (só admins):
 
