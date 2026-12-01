@@ -425,15 +425,12 @@ describe('App filters', () => {
   it('filters by type', () => {
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Tipo'), {
-      target: { value: 'vegan_options' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Opções veganas' }));
 
     expect(lastFilters()?.type).toBe('vegan_options');
 
-    fireEvent.change(screen.getByLabelText('Tipo'), {
-      target: { value: '' },
-    });
+    // Pressing the chosen type again goes back to every type.
+    fireEvent.click(screen.getByRole('button', { name: 'Opções veganas' }));
 
     expect(lastFilters()?.type).toBeUndefined();
   });
@@ -498,9 +495,6 @@ describe('App filters', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Bairro').disabled).toBe(
       true,
     );
-    expect(screen.getByLabelText<HTMLSelectElement>('Tipo').disabled).toBe(
-      false,
-    );
   });
 
   it('shows how many of the collapsible filters are active', () => {
@@ -510,15 +504,66 @@ describe('App filters', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     fireEvent.click(toggle);
-    fireEvent.change(screen.getByLabelText('Tipo'), {
-      target: { value: 'fully_vegan' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '100% vegano' }));
 
     expect(
       screen
         .getByRole('button', { name: 'Filtros (1)' })
         .getAttribute('aria-expanded'),
     ).toBe('true');
+  });
+
+  it('shows only the restaurants open now, and clears that filter', () => {
+    // Monday at 12h in Florianópolis (UTC-3).
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-07T15:00:00Z'));
+    try {
+      const hours = (intervals: { opens: string; closes: string }[]) => ({
+        monday: intervals,
+        tuesday: intervals,
+        wednesday: intervals,
+        thursday: intervals,
+        friday: intervals,
+        saturday: intervals,
+        sunday: intervals,
+      });
+      const base = restaurants[0];
+      vi.mocked(useRestaurants).mockReturnValue({
+        status: 'success',
+        restaurants: [
+          {
+            ...base,
+            name: 'Aberta',
+            openingHours: hours([{ opens: '11:00', closes: '14:00' }]),
+          },
+          {
+            ...base,
+            id: 'fechada',
+            name: 'Fechada',
+            openingHours: hours([{ opens: '18:00', closes: '23:00' }]),
+          },
+          { ...base, id: 'sem-horario', name: 'Sem horário' },
+        ],
+      });
+
+      render(<App />);
+      expect(screen.getAllByTestId('marker')).toHaveLength(3);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Aberto' }));
+
+      expect(
+        screen.getAllByTestId('marker').map((marker) => marker.textContent),
+      ).toEqual(['Aberta']);
+      expect(screen.getByRole('button', { name: 'Filtros (1)' })).toBeTruthy();
+      expect(screen.getByText('1 restaurante nesta área')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+      expect(screen.getAllByTestId('marker')).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('filters the map by name only after Enter', () => {
@@ -714,9 +759,7 @@ describe('App empty state', () => {
   it('offers to clear the filters when they leave no restaurants', () => {
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Tipo'), {
-      target: { value: 'fully_vegan' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '100% vegano' }));
     fireEvent.change(screen.getByLabelText('Bairro'), {
       target: { value: 'Campeche' },
     });
@@ -730,7 +773,11 @@ describe('App empty state', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
 
-    expect(screen.getByLabelText<HTMLSelectElement>('Tipo').value).toBe('');
+    expect(
+      screen
+        .getByRole('button', { name: '100% vegano' })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
     expect(screen.getByLabelText<HTMLSelectElement>('Bairro').value).toBe('');
     expect(screen.getByLabelText<HTMLInputElement>('Nome').value).toBe('');
     expect(lastFilters()?.type).toBeUndefined();

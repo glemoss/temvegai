@@ -15,7 +15,7 @@ O site é uma PWA: pode ser instalado no celular e faz o papel de aplicativo mob
 
 - Listar restaurantes no mapa.
 - Ver detalhes de um restaurante (nome, descrição, endereço, bairro, tipo, contato, horário), com a indicação de aberto ou fechado no momento, pelo horário de Florianópolis.
-- Filtrar por tipo, por bairro e por nome.
+- Filtrar por tipo, por bairro, por nome e por "abertos agora" (só os restaurantes abertos no horário de Florianópolis).
 - Buscar apenas os restaurantes dentro da área visível do mapa.
 - Ver a própria localização no mapa, pedida pelo botão "Minha localização" e usada só no navegador.
 - Instalar o site no celular, como app (PWA). O site fica guardado no aparelho para abrir rápido, avisa quando está sem internet e só troca de versão quando a pessoa toca em "Atualizar". Restaurantes e mapa continuam vindo da rede.

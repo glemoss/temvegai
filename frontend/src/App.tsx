@@ -1,16 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 import type { MapBounds, Restaurant, RestaurantType } from './api/restaurants';
 import { AppTitle } from './AppTitle';
 import { InstallPrompt } from './InstallPrompt';
 import { MapLegend } from './MapLegend';
+import { isOpenAt } from './openingHoursSchedule';
 import { PwaNotices } from './PwaNotices';
 import { RestaurantDetails } from './RestaurantDetails';
 import { RestaurantFilters } from './RestaurantFilters';
 import { RestaurantMap } from './RestaurantMap';
 import { useNeighborhoods } from './useNeighborhoods';
+import { useNow } from './useNow';
 import { useRestaurants } from './useRestaurants';
 
 // The loading, error and empty messages, as a pill below the header.
@@ -20,6 +21,8 @@ const STATUS_MESSAGE =
 export function App() {
   const [type, setType] = useState<RestaurantType>();
   const [neighborhood, setNeighborhood] = useState<string>();
+  // Only the restaurants open at the current time, in Florianópolis.
+  const [openNow, setOpenNow] = useState(false);
   // What is typed in the search field, and the name the map is filtered
   // by, which only changes on Enter or when the field is cleared.
   const [query, setQuery] = useState('');
@@ -34,10 +37,20 @@ export function App() {
   const [chosenBounds, setChosenBounds] = useState<MapBounds>();
   const headerRef = useRef<HTMLElement>(null);
 
+  const now = useNow();
   const state = useRestaurants({ type, neighborhood, name, bounds });
   const neighborhoodsState = useNeighborhoods();
 
-  const restaurants = state.status === 'success' ? state.restaurants : [];
+  const fetched = state.status === 'success' ? state.restaurants : [];
+  // "Open now" is checked here, on the list the API returned, so it needs no
+  // request of its own. A restaurant without hours is not open.
+  const restaurants = openNow
+    ? fetched.filter(
+        (restaurant) =>
+          restaurant.openingHours !== null &&
+          isOpenAt(restaurant.openingHours, now),
+      )
+    : fetched;
   const neighborhoods =
     neighborhoodsState.status === 'success'
       ? neighborhoodsState.neighborhoods
@@ -47,13 +60,19 @@ export function App() {
   const focusBounds =
     chosenBounds ??
     neighborhoods?.find(({ name }) => name === neighborhood)?.bounds;
-  const hasFilters = Boolean(type || neighborhood || name.trim());
+  const activeCount =
+    (type ? 1 : 0) +
+    (neighborhood ? 1 : 0) +
+    (name.trim() ? 1 : 0) +
+    (openNow ? 1 : 0);
+  const hasFilters = activeCount > 0;
 
   const closeDetails = useCallback(() => setSelected(null), []);
 
   function clearFilters() {
     setType(undefined);
     setNeighborhood(undefined);
+    setOpenNow(false);
     setQuery('');
     setName('');
     setChosenBounds(undefined);
@@ -107,8 +126,15 @@ export function App() {
               neighborhood={neighborhood}
               name={query}
               neighborhoods={neighborhoods}
+              openNow={openNow}
+              activeCount={activeCount}
+              resultCount={
+                state.status === 'success' ? restaurants.length : null
+              }
               onTypeChange={setType}
               onNeighborhoodChange={changeNeighborhood}
+              onOpenNowChange={setOpenNow}
+              onClearFilters={clearFilters}
               onNameChange={changeQuery}
               onNameSubmit={() => setName(query)}
               onRestaurantSelect={selectSuggestion}
@@ -132,15 +158,6 @@ export function App() {
                 {hasFilters
                   ? 'Nenhum restaurante nesta área com esses filtros.'
                   : 'Nenhum restaurante nesta área. Afaste o mapa para ver mais.'}
-                {hasFilters && (
-                  <Button
-                    type="button"
-                    className="h-10 font-semibold"
-                    onClick={clearFilters}
-                  >
-                    Limpar filtros
-                  </Button>
-                )}
               </p>
             )}
           </div>
