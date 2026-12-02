@@ -1,6 +1,8 @@
 import type { StaticDocumentSpec } from '@fastify/swagger';
 import { z } from 'zod';
 import { paramsSchema as approveSuggestionParams } from './controllers/approve-suggestion.controller.js';
+import { bodySchema as createRestaurantChangeBody } from './controllers/create-restaurant-change.controller.js';
+import { restaurantChangeParamsSchema } from './controllers/restaurant-change-params.js';
 import { paramsSchema as deleteRestaurantParams } from './controllers/delete-restaurant.controller.js';
 import { paramsSchema as getRestaurantParams } from './controllers/get-restaurant.controller.js';
 import { querySchema as listRestaurantsQuery } from './controllers/list-restaurants.controller.js';
@@ -78,6 +80,10 @@ export const openApiDocument: OpenApiDocument = {
     { name: 'restaurants', description: 'Restaurantes' },
     { name: 'neighborhoods', description: 'Bairros' },
     { name: 'suggestions', description: 'Sugestões de restaurantes' },
+    {
+      name: 'restaurant-changes',
+      description: 'Sugestões de alteração de restaurantes',
+    },
     { name: 'auth', description: 'Sessão do admin' },
     { name: 'health', description: 'Estado da API' },
   ],
@@ -251,6 +257,81 @@ export const openApiDocument: OpenApiDocument = {
           409: {
             description:
               'A sugestão não pode ser processada de novo no status atual (INVALID_SUGGESTION_STATUS)',
+          },
+        },
+      },
+    },
+    '/restaurants/{id}/changes': {
+      post: {
+        tags: ['restaurant-changes'],
+        summary: 'Sugere uma alteração em um restaurante',
+        description:
+          'Aberta ao visitante, sem login. O texto (`text`) diz o que está errado ou mudou, em até 300 caracteres depois de tirar os espaços das pontas. Cada IP envia até 3 alterações por hora. A alteração nasce `pending`, e o admin a confere no painel.',
+        parameters: toParameters(restaurantChangeParamsSchema, 'path'),
+        requestBody: jsonBody(createRestaurantChangeBody),
+        responses: {
+          201: { description: 'Alteração criada, com status `pending`' },
+          400: errorResponses[400],
+          404: errorResponses[404],
+          429: { description: 'Muitos envios (TOO_MANY_REQUESTS)' },
+        },
+      },
+    },
+    '/restaurant-changes': {
+      get: {
+        tags: ['restaurant-changes'],
+        summary: 'Lista as alterações, das mais novas para as mais antigas',
+        description:
+          'Cada alteração vem com o nome do restaurante (`restaurantName`).',
+        security: adminOnly,
+        responses: {
+          200: { description: 'Lista de alterações' },
+          401: errorResponses[401],
+        },
+      },
+    },
+    '/restaurant-changes/{id}/apply': {
+      post: {
+        tags: ['restaurant-changes'],
+        summary: 'Marca uma alteração como aplicada',
+        description:
+          'O admin edita o restaurante pelo formulário de edição e depois marca a alteração. Só vale para alterações `pending`; as demais respondem 409.',
+        security: adminOnly,
+        parameters: toParameters(restaurantChangeParamsSchema, 'path'),
+        responses: {
+          200: { description: 'Alteração marcada como aplicada' },
+          400: errorResponses[400],
+          401: errorResponses[401],
+          404: {
+            description:
+              'Alteração não encontrada (RESTAURANT_CHANGE_NOT_FOUND)',
+          },
+          409: {
+            description:
+              'A alteração não pode ser decidida no status atual (INVALID_RESTAURANT_CHANGE_STATUS)',
+          },
+        },
+      },
+    },
+    '/restaurant-changes/{id}/reject': {
+      post: {
+        tags: ['restaurant-changes'],
+        summary: 'Recusa uma alteração',
+        description:
+          'Só vale para alterações `pending`; as demais respondem 409.',
+        security: adminOnly,
+        parameters: toParameters(restaurantChangeParamsSchema, 'path'),
+        responses: {
+          200: { description: 'Alteração recusada' },
+          400: errorResponses[400],
+          401: errorResponses[401],
+          404: {
+            description:
+              'Alteração não encontrada (RESTAURANT_CHANGE_NOT_FOUND)',
+          },
+          409: {
+            description:
+              'A alteração não pode ser decidida no status atual (INVALID_RESTAURANT_CHANGE_STATUS)',
           },
         },
       },

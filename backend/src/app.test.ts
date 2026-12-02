@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { InMemoryRestaurantRepository } from './repositories/in-memory/in-memory-restaurant.repository.js';
 import { InMemorySuggestionRepository } from './repositories/in-memory/in-memory-suggestion.repository.js';
+import { InMemoryRestaurantChangeRepository } from './repositories/in-memory/in-memory-restaurant-change.repository.js';
 import { InMemoryUserRepository } from './repositories/in-memory/in-memory-user.repository.js';
 import { InMemoryRestaurantDraftGenerator } from './services/in-memory-restaurant-draft-generator.js';
 
@@ -15,6 +16,7 @@ beforeEach(async () => {
   app = buildApp({
     checkDatabase: async () => true,
     restaurantRepository: new InMemoryRestaurantRepository(),
+    restaurantChangeRepository: new InMemoryRestaurantChangeRepository(),
     suggestionRepository: new InMemorySuggestionRepository(),
     userRepository: new InMemoryUserRepository(),
     passwordHasher: {

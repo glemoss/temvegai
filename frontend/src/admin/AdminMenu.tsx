@@ -1,8 +1,14 @@
-import { Lightbulb, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import {
+  Lightbulb,
+  PencilLine,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react';
 import { NavLink } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { SuggestionStatus } from '../api/suggestions';
+import type { AdminChangesState } from './useAdminChanges';
 import type { AdminSuggestionsState } from './useAdminSuggestions';
 
 // Suggestions that wait for the admin: ready to review, or failed and to be
@@ -12,6 +18,13 @@ const PENDING: readonly SuggestionStatus[] = ['ready', 'failed'];
 export function pendingCount(state: AdminSuggestionsState): number {
   return state.status === 'success'
     ? state.suggestions.filter(({ status }) => PENDING.includes(status)).length
+    : 0;
+}
+
+// Changes that wait for the admin: the ones not decided yet.
+export function pendingChangesCount(state: AdminChangesState): number {
+  return state.status === 'success'
+    ? state.changes.filter(({ status }) => status === 'pending').length
     : 0;
 }
 
@@ -63,8 +76,10 @@ function ModuleLink({
 // is read by screen readers.
 export function AdminMenu({
   suggestions,
+  changes,
 }: {
   suggestions: AdminSuggestionsState;
+  changes: AdminChangesState;
 }) {
   return (
     <nav aria-label="Módulos do painel" className="flex gap-2">
@@ -78,6 +93,12 @@ export function AdminMenu({
         label="Sugestões"
         icon={Lightbulb}
         count={pendingCount(suggestions)}
+      />
+      <ModuleLink
+        to="/admin/changes"
+        label="Alterações"
+        icon={PencilLine}
+        count={pendingChangesCount(changes)}
       />
     </nav>
   );

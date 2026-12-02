@@ -2,6 +2,8 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { InvalidCredentialsError } from './use-cases/errors/invalid-credentials.error.js';
 import { InvalidSuggestionStatusError } from './use-cases/errors/invalid-suggestion-status.error.js';
+import { InvalidRestaurantChangeStatusError } from './use-cases/errors/invalid-restaurant-change-status.error.js';
+import { RestaurantChangeNotFoundError } from './use-cases/errors/restaurant-change-not-found.error.js';
 import { RestaurantNotFoundError } from './use-cases/errors/restaurant-not-found.error.js';
 import { SuggestionNotFoundError } from './use-cases/errors/suggestion-not-found.error.js';
 import { UnauthenticatedError } from './use-cases/errors/unauthenticated.error.js';
@@ -56,6 +58,25 @@ export function errorHandler(
     return reply
       .status(404)
       .send(errorBody('RESTAURANT_NOT_FOUND', 'Restaurante não encontrado.'));
+  }
+
+  if (error instanceof RestaurantChangeNotFoundError) {
+    return reply
+      .status(404)
+      .send(
+        errorBody('RESTAURANT_CHANGE_NOT_FOUND', 'Alteração não encontrada.'),
+      );
+  }
+
+  if (error instanceof InvalidRestaurantChangeStatusError) {
+    return reply
+      .status(409)
+      .send(
+        errorBody(
+          'INVALID_RESTAURANT_CHANGE_STATUS',
+          'A alteração não pode ser mudada no status atual.',
+        ),
+      );
   }
 
   if (error instanceof SuggestionNotFoundError) {

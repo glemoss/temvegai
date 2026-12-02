@@ -4,6 +4,7 @@ import { buildApp } from '../app.js';
 import type { Suggestion, SuggestionStatus } from '../entities/suggestion.js';
 import { InMemoryRestaurantRepository } from '../repositories/in-memory/in-memory-restaurant.repository.js';
 import { InMemorySuggestionRepository } from '../repositories/in-memory/in-memory-suggestion.repository.js';
+import { InMemoryRestaurantChangeRepository } from '../repositories/in-memory/in-memory-restaurant-change.repository.js';
 import { InMemoryUserRepository } from '../repositories/in-memory/in-memory-user.repository.js';
 import {
   InMemoryRestaurantDraftGenerator,
@@ -77,6 +78,7 @@ async function setup(
     {
       checkDatabase: async () => true,
       restaurantRepository: new InMemoryRestaurantRepository(),
+      restaurantChangeRepository: new InMemoryRestaurantChangeRepository(),
       suggestionRepository: new InMemorySuggestionRepository([
         pending,
         processing,
