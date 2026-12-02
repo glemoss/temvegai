@@ -181,7 +181,7 @@ export const openApiDocument: OpenApiDocument = {
         tags: ['suggestions'],
         summary: 'Envia a sugestão de um restaurante',
         description:
-          'Aberta ao visitante, sem login. O texto (`text`), com o nome ou um link do restaurante, tem até 300 caracteres depois de tirar os espaços das pontas. Cada IP envia até 5 sugestões por hora. Depois da resposta, a IA pesquisa o restaurante e a sugestão passa a `processing` e termina em `ready`, com o rascunho (`draft`), ou em `failed`, com o motivo (`error`). São até 20 processamentos por dia; os que passam disso terminam em `failed`.',
+          'Aberta ao visitante, sem login. O texto (`text`), com o nome ou um link do restaurante, tem até 300 caracteres depois de tirar os espaços das pontas. Cada IP envia até 5 sugestões por hora. Depois da resposta, a IA pesquisa o restaurante e a sugestão passa a `processing` e termina em `ready`, com o rascunho (`draft`), ou em `failed`, com o motivo (`error`). São até 40 processamentos por dia; os que passam disso terminam em `failed`.',
         requestBody: jsonBody(createSuggestionBody),
         responses: {
           201: { description: 'Sugestão criada, com status `pending`' },

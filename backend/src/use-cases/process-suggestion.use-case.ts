@@ -13,7 +13,7 @@ import {
 
 // Keeps the AI bill predictable: each processing costs tokens and a few
 // paid Google searches.
-export const DAILY_PROCESSING_LIMIT = 20;
+export const DAILY_PROCESSING_LIMIT = 40;
 
 // Florianópolis is three hours behind UTC all year, since Brazil dropped
 // daylight saving time in 2019.
